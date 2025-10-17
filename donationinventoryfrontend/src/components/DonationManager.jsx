@@ -1,218 +1,83 @@
 import React, { useEffect, useState } from "react";
 
-// =======================
-// Donation Service (inside same file)
-// =======================
-async function handleResponse(res) {
-  if (res.status === 204) return null; // DELETE returns 204
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `HTTP error ${res.status}`);
-  }
-  return res.json();
-}
-
-const API_URL = process.env.REACT_APP_API_URL;
-
-async function getAllDonations() {
-  const res = await fetch(API_URL);
-  return handleResponse(res);
-}
-
-async function createDonation(donation) {
-  const res = await fetch(API_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(donation),
-  });
-  return handleResponse(res);
-}
-
-async function updateDonation(id, donation) {
-  const res = await fetch(`${API_URL}/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(donation),
-  });
-  return handleResponse(res);
-}
-
-async function deleteDonation(id) {
-  const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
-  if (res.status === 204) return true;
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || `HTTP error ${res.status}`);
-  }
-  return true;
-}
-
-// =======================
-// DonationManager Component
-// =======================
-export default function DonationManager() {
+function DonationManager() {
   const [donations, setDonations] = useState([]);
-  const [form, setForm] = useState({ category: "", item: "", quantity: 1, donor: "" });
-  const [editingId, setEditingId] = useState(null);
+  const [donorName, setDonorName] = useState("");
+  const [amount, setAmount] = useState("");
 
+  
+  const API_URL = import.meta.env.VITE_BACKEND_URL;
+
+ 
   useEffect(() => {
-    fetchDonations();
+    fetch(API_URL)
+      .then((response) => response.json())
+      .then((data) => setDonations(data))
+      .catch((error) => console.error("Error fetching donations:", error));
   }, []);
 
-  const fetchDonations = async () => {
-    try {
-      const data = await getAllDonations();
-      setDonations(data);
-    } catch (err) {
-      console.error("Error fetching donations:", err);
-      alert("Failed to fetch donations!");
-    }
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm({ ...form, [name]: name === "quantity" ? parseInt(value) : value });
-  };
-
-  const handleAddOrUpdate = async (e) => {
+ 
+  const handleAddDonation = (e) => {
     e.preventDefault();
-    if (!form.category || !form.item || !form.donor) {
-      alert("Please fill all required fields!");
-      return;
-    }
 
-    try {
-      if (editingId) {
-        await updateDonation(editingId, form);
-        alert("Donation updated successfully!");
-        setEditingId(null);
-      } else {
-        await createDonation(form);
-        alert("Donation added successfully!");
-      }
-      setForm({ category: "", item: "", quantity: 1, donor: "" });
-      fetchDonations();
-    } catch (err) {
-      console.error("Error saving donation:", err);
-      if (editingId) alert("Failed to update donation!");
-      else alert("Failed to add donation!");
-    }
+    const newDonation = { donorName, amount };
+
+    fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(newDonation),
+    })
+      .then((response) => response.json())
+      .then((savedDonation) => {
+        setDonations([...donations, savedDonation]);
+        setDonorName("");
+        setAmount("");
+      })
+      .catch((error) => console.error("Error adding donation:", error));
   };
 
-  const handleCancel = () => {
-    if (editingId) {
-      alert("Update canceled");
-      setEditingId(null);
-    } else {
-      alert("Add canceled");
-    }
-    setForm({ category: "", item: "", quantity: 1, donor: "" });
-  };
-
-  const handleEdit = (donation) => {
-    setForm({ ...donation });
-    setEditingId(donation.id);
-  };
-
-  const handleDelete = async (id) => {
-    if (!id) {
-      alert("Invalid donation ID.");
-      return;
-    }
-    if (!window.confirm("Are you sure you want to delete this donation?")) return;
-
-    try {
-      await deleteDonation(id);
-      alert("Donation deleted successfully!");
-      fetchDonations();
-    } catch (err) {
-      console.error("Error deleting donation:", err);
-      alert("Failed to delete donation!");
-    }
+  const handleDeleteDonation = (id) => {
+    fetch(`${API_URL}/${id}`, {
+      method: "DELETE",
+    })
+      .then(() => setDonations(donations.filter((d) => d.id !== id)))
+      .catch((error) => console.error("Error deleting donation:", error));
   };
 
   return (
-    <div className="app-container">
-      <h1>Donation Inventory Tracker</h1>
+    <div>
+      <h1>Donation Manager</h1>
 
-      <form onSubmit={handleAddOrUpdate} className="donation-form">
-        <select name="category" value={form.category} onChange={handleChange} required>
-          <option value="">Select category</option>
-          <option value="Clothing">Clothing</option>
-          <option value="Food">Food</option>
-          <option value="Medicine">Medicine</option>
-          <option value="Books">Books</option>
-          <option value="Others">Others</option>
-        </select>
-
+      <form onSubmit={handleAddDonation}>
         <input
-          name="item"
-          placeholder="Item name"
-          value={form.item}
-          onChange={handleChange}
+          type="text"
+          placeholder="Donor Name"
+          value={donorName}
+          onChange={(e) => setDonorName(e.target.value)}
           required
         />
         <input
-          name="quantity"
           type="number"
-          min="1"
-          value={form.quantity}
-          onChange={handleChange}
+          placeholder="Amount"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
           required
         />
-        <input
-          name="donor"
-          placeholder="Donor name or organization"
-          value={form.donor}
-          onChange={handleChange}
-          required
-        />
-
-        <div style={{ display: "flex", gap: "10px", marginTop: "10px" }}>
-          <button type="submit" className="btn primary">
-            {editingId ? "Update" : "Add"}
-          </button>
-          <button type="button" className="btn secondary" onClick={handleCancel}>
-            Cancel
-          </button>
-        </div>
+        <button type="submit">Add Donation</button>
       </form>
 
-      {donations.length === 0 ? (
-        <p style={{ textAlign: "center", fontSize: "18px", color: "#555", marginTop: "30px" }}>
-          No donations made
-        </p>
-      ) : (
-        <table className="donation-table">
-          <thead>
-            <tr>
-              <th>Category</th>
-              <th>Item</th>
-              <th>Qty</th>
-              <th>Donor</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {donations.map((donation) => (
-              <tr key={donation.id}>
-                <td>{donation.category}</td>
-                <td>{donation.item}</td>
-                <td>{donation.quantity}</td>
-                <td>{donation.donor}</td>
-                <td className="actions">
-                  <button className="btn primary" onClick={() => handleEdit(donation)}>
-                    Edit
-                  </button>
-                  <button className="btn danger" onClick={() => handleDelete(donation.id)}>
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <ul>
+        {donations.map((donation) => (
+          <li key={donation.id}>
+            {donation.donorName} - ₹{donation.amount}
+            <button onClick={() => handleDeleteDonation(donation.id)}>
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
+
+export default DonationManager;
