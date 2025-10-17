@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import config from "../config"; // import config.js
 
 // =======================
 // Donation Service (inside same file)
@@ -13,13 +12,15 @@ async function handleResponse(res) {
   return res.json();
 }
 
+const API_URL = process.env.REACT_APP_API_URL;
+
 async function getAllDonations() {
-  const res = await fetch(config.url);
+  const res = await fetch(API_URL);
   return handleResponse(res);
 }
 
 async function createDonation(donation) {
-  const res = await fetch(config.url, {
+  const res = await fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(donation),
@@ -28,7 +29,7 @@ async function createDonation(donation) {
 }
 
 async function updateDonation(id, donation) {
-  const res = await fetch(`${config.url}/${id}`, {
+  const res = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(donation),
@@ -37,7 +38,7 @@ async function updateDonation(id, donation) {
 }
 
 async function deleteDonation(id) {
-  const res = await fetch(`${config.url}/${id}`, { method: "DELETE" });
+  const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
   if (res.status === 204) return true;
   if (!res.ok) {
     const text = await res.text();

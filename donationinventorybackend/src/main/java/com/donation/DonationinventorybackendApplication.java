@@ -8,6 +8,7 @@ public class DonationinventorybackendApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(DonationinventorybackendApplication.class, args);
+		System.out.println("Project Backend is Running Successfully ....");
 	}
 
 }

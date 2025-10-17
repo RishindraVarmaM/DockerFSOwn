@@ -1,0 +1,44 @@
+services:
+  mysqldb:
+    image: mysql:8
+    container_name: sql-db
+    environment:
+      MYSQL_ROOT_PASSWORD: Rishi@123
+      MYSQL_DATABASE: donatedb
+    ports:
+      - "3309:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - springboot-mysql-net
+
+  backend:
+    image: rishindravarmam/donate-backend:latest
+    platform: linux/amd64
+    container_name: donatespringboot
+    ports:
+      - "2021:2026"
+    depends_on:
+      - mysqldb
+    restart: on-failure
+    networks:
+      - springboot-mysql-net
+
+  frontend:
+    image: rishindravarmam/donate-frontend:latest
+    platform: linux/amd64
+    container_name: donatereact
+    ports:
+      - "3003:80"
+    depends_on:
+      - backend
+    restart: on-failure
+    networks:
+      - springboot-mysql-net
+
+volumes:
+  mysql_data:
+
+networks:
+  springboot-mysql-net:
+
